@@ -1,0 +1,11 @@
+name: context_table
+description: Context-aware spreadsheet translator for Flutter Web.
+publish_to: none
+version: 0.2.21
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  uses-material-design: true

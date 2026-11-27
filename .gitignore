@@ -1,0 +1,16 @@
+.dart_tool/
+build/
+.venv/
+__pycache__/
+*.py[cod]
+*.log
+*.lnk
+*.local
+.env
+.env.*
+*.sqlite*
+*.gguf
+client_secret*.json
+credentials*.json
+.DS_Store
+Thumbs.db
