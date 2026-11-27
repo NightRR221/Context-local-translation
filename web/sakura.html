@@ -1,0 +1,116 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Сакура</title>
+<style>html,body{height:100%;margin:0;overflow:hidden;background:#edf4ed}canvas{display:block;width:100%;height:100%}</style>
+<canvas aria-hidden="true"></canvas><script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
+const mask=document.createElement('canvas'),ink=mask.getContext('2d',{willReadFrequently:true});
+const alphabet=Array.from('桜春花咲月夜光あさくら夢文ЖЛЯδλΩABé');
+let points=[],w,h,step,elapsed=0,prev=0,frame=0,paused=false;
+function branch(path,width){
+ ink.strokeStyle='#6d906d';ink.lineWidth=width;ink.lineCap='round';ink.stroke(new Path2D(path));
+}
+function flower(x,y,r,angle){
+ ink.save();ink.translate(x,y);ink.rotate(angle);ink.scale(r,r);
+ for(let i=0;i<5;i++){
+  ink.rotate(2*Math.PI/5);
+  ink.beginPath();ink.moveTo(0,-.05);
+  ink.bezierCurveTo(-.14,-.18,-.53,-.54,-.40,-.82);
+  ink.bezierCurveTo(-.30,-1.03,-.13,-1.05,0,-.87);
+  ink.bezierCurveTo(.13,-1.05,.32,-1.03,.40,-.82);
+  ink.bezierCurveTo(.52,-.51,.16,-.23,0,-.05);
+  let gradient=ink.createLinearGradient(0,-1,0,0);
+  gradient.addColorStop(0,'#ccc');gradient.addColorStop(.55,'#555');gradient.addColorStop(1,'#aaa');
+  ink.fillStyle=gradient;ink.fill();ink.lineWidth=.035;ink.strokeStyle='#fff';ink.stroke();
+  ink.beginPath();ink.moveTo(.02,-.12);ink.quadraticCurveTo(.09,-.32,.13,-.53);ink.strokeStyle='#999';ink.lineWidth=.023;ink.stroke();
+ }
+ ink.fillStyle='#fff';ink.beginPath();ink.arc(0,0,.12,0,7);ink.fill();ink.restore();
+}
+const coast=document.createElement('canvas'),water=coast.getContext('2d');
+const seaLetters=Array.from('潮波水海汐みなも流藍λξШЛИsz');
+const bands=[[-.16,21],[-.073,16],[-.028,10],[0,8],[.012,9],[.032,10],[.072,13],[.128,15],[.21,18],[.31,22],[.44,24],[.58,24]];
+let surf=[];
+function shoreline(x){
+ const u=x/w;
+ return h*(.37+.17*u+.105*Math.sin(u*7.2+.6)+.04*Math.sin(u*15.5));
+}
+function buildCoast(){
+ coast.width=w;coast.height=h;
+ const sand=water.createLinearGradient(0,0,w,h);
+ sand.addColorStop(0,'#e2ebdc');sand.addColorStop(.55,'#f3eedc');sand.addColorStop(1,'#e4eddf');
+ water.fillStyle=sand;water.fillRect(0,0,w,h);
+ for(const [offset,color] of [[-.012,'#f8f6e7'],[0,'#cce3d8'],[.033,'#c0ddd1'],[.088,'#b6d7ca'],[.17,'#afd2c5']]){
+  water.beginPath();water.moveTo(0,h);
+  for(let x=0;x<w+6;x+=5)water.lineTo(x,shoreline(x)+h*offset*(1+.32*Math.sin(x/w*11)));
+  water.lineTo(w,h);water.closePath();water.fillStyle=color;water.fill();
+ }
+ surf=[];
+ for(const [band,[offset,gap]] of bands.entries()){
+  for(let x=band*2%gap;x<w;x+=gap){
+   const wave=Math.sin(x/w*11);
+   const seed=Math.floor(x*1.87+band*53);
+   if(Math.abs(offset)>.02 && Math.sin(x/55+band*3)+.65*Math.cos(x/31-band) < -.45)continue;
+   surf.push({x,y:shoreline(x)+h*offset*(1+.32*wave),seed,band});
+  }
+ }
+}
+function drawCoast(){
+ ctx.drawImage(coast,0,0);
+ ctx.font='9px Consolas, monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const {x,y,seed,band} of surf){
+  const phase=elapsed*.33+x*.011+band;
+  ctx.fillStyle=band<2?'rgba(113,128,93,.32)':band===3||band===5?'rgba(252,255,244,.94)':'rgba(62,119,102,.46)';
+  const glyph=seaLetters[(seed+Math.floor(elapsed*.37+seed*.23))%seaLetters.length];
+  ctx.fillText(glyph,x+1.4*Math.cos(phase),y+2.6*Math.sin(phase));
+ }
+}
+function rebuild(){
+ w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio,1.6);
+ canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);
+ buildCoast();mask.width=Math.ceil(w);mask.height=Math.ceil(h);
+ const scale=Math.min(w/1350,h/840),sx=Math.max(scale,.52);
+ function spray(right){
+  ink.save();ink.translate(right?w:0,right?h*.10:h*.97);ink.scale(right?-sx:sx,right?sx:-sx);
+  branch('M -60 -50 Q 52 91 95 170 T 235 319 Q 336 368 446 510',12);
+  branch('M 72 128 Q 64 231 142 374 M 157 251 Q 259 242 317 277 M 250 330 Q 300 431 276 496 M 372 421 Q 464 415 518 449',5);
+  branch('M 98 286 Q 45 307 27 342 M 199 253 Q 240 206 239 175 M 430 428 Q 449 477 487 489',3);
+  for(const [x,y,r,a] of [[95,171,58,.4],[145,372,62,.9],[28,343,32,.2],[242,178,39,.7],[315,278,47,.25],[277,495,39,.6],[443,514,62,.4],[519,449,34,.1],[488,488,22,.5],[196,292,26,1]])flower(x,y,r,a);
+  ink.restore();
+ }
+ spray(false);spray(true);
+ const pixels=ink.getImageData(0,0,mask.width,mask.height).data;
+ points=[];step=Math.max(3.4,6.5*sx);
+ for(let y=step/2;y<h;y+=step)for(let x=step/2;x<w;x+=step){
+  const idx=4*(Math.floor(y)*mask.width+Math.floor(x));
+  if(pixels[idx+3]>55)points.push({x,y,tone:pixels[idx]/255,branch:pixels[idx+1]>pixels[idx]+12,seed:Math.floor(x*23+y*39)%113});
+ }
+ paint();
+}
+function paint(){
+ drawCoast();ctx.font=step*1.08+'px Consolas, monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+ for(const {x,y,tone,branch,seed} of points){
+  const wave=.5+.5*Math.sin(x*.009+y*.008-elapsed*.64);
+  const lightness=branch ? 29+tone*15 : 58+tone*12+wave*7;
+  ctx.fillStyle=branch
+   ? 'hsl(151 29% '+lightness+'%)'
+   : 'hsl('+Math.round(343+wave*7)+' '+Math.round(42+tone*12)+'% '+lightness+'%)';
+  const change=Math.floor(elapsed*(.25+seed%5*.075)+seed*.61);
+  ctx.fillText(alphabet[(seed+change)%alphabet.length],x,y);
+ }
+}
+function loop(now){
+ if(!prev)prev=now;
+ if(now-prev>=65){elapsed+=Math.min((now-prev)/1000,.15);prev=now;paint()}
+ frame=requestAnimationFrame(loop);
+}
+
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function sync(){
+ cancelAnimationFrame(frame);
+ prev=0;
+ paused=location.hash==='#still'||reducedMotion.matches;
+ if(!paused&&!document.hidden)frame=requestAnimationFrame(loop);
+}
+document.addEventListener('visibilitychange',sync);
+reducedMotion.addEventListener('change',sync);
+window.addEventListener('resize',rebuild);
+rebuild();sync();
+</script></html>
